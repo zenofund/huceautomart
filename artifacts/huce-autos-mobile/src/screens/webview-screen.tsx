@@ -7,8 +7,10 @@ import {
   ActivityIndicator,
   Text,
   TouchableOpacity,
+  AppState,
 } from "react-native";
 import { WebView } from "react-native-webview";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
@@ -22,6 +24,26 @@ import { httpClient } from "../api/http-client";
 
 // Keep the splash screen visible while we load the webview
 SplashScreen.preventAutoHideAsync();
+
+// Persisted id of the last notification we acted on, so a stale replay from
+// getLastNotificationResponseAsync() doesn't re-navigate the app on every launch.
+const HANDLED_NOTIFICATION_KEY = "lastHandledNotificationId";
+
+// Bounce the WebView off the sign-in page back to the landing page, unless the URL
+// carries an OAuth/deep-link payload (token/onboardingToken/error) we must preserve.
+const bounceOffSignInScript = `
+  (function() {
+    try {
+      var path = window.location.pathname;
+      var search = window.location.search || "";
+      var hasOauthParams = /[?&](token|onboardingToken|error)=/.test(search);
+      if (path === "/sign-in" && !hasOauthParams) {
+        window.location.replace("/");
+      }
+    } catch (e) {}
+    true;
+  })();
+`;
 
 export function WebViewScreen() {
   const webViewRef = useRef<WebView>(null);
@@ -183,19 +205,33 @@ export function WebViewScreen() {
   }, [expoPushToken]);
 
   useEffect(() => {
-    const consumeNotificationResponse = (response: Notifications.NotificationResponse) => {
+    const consumeNotificationResponse = async (
+      response: Notifications.NotificationResponse,
+    ) => {
+      // getLastNotificationResponseAsync() replays the last response even after it
+      // was already handled, which would drag the WebView onto a protected route
+      // (and thus /sign-in) on every cold start. Dedupe by notification id.
+      const identifier = response.notification.request.identifier;
+      try {
+        const handledId = await AsyncStorage.getItem(HANDLED_NOTIFICATION_KEY);
+        if (handledId === identifier) return;
+        await AsyncStorage.setItem(HANDLED_NOTIFICATION_KEY, identifier);
+      } catch (error) {
+        console.warn("Notification dedupe check failed:", error);
+      }
+
       const targetPath = getTargetPathFromNotification(response);
       if (!targetPath) return;
       navigateWebViewToPath(targetPath);
     };
 
-    const responseSub = Notifications.addNotificationResponseReceivedListener(
-      consumeNotificationResponse,
-    );
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      consumeNotificationResponse(response).catch(() => {});
+    });
 
     Notifications.getLastNotificationResponseAsync()
       .then((response) => {
-        if (response) consumeNotificationResponse(response);
+        if (response) consumeNotificationResponse(response).catch(() => {});
       })
       .catch((error) => console.warn("Notification response restore failed:", error));
 
@@ -252,6 +288,22 @@ export function WebViewScreen() {
     };
 
     const subscription = Linking.addEventListener("url", handleDeepLink);
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // Android keeps the activity alive, so reopening the app resumes the WebView on
+  // whatever page it was last on — e.g. /sign-in after a logout or a Google sign-in
+  // attempt. When that happens, send the user back to the landing page. OAuth deep
+  // links (token/error/onboardingToken) are left alone so the sign-in flow still works.
+  // (A cold start can't fire AppState "change", so the initial-load reset lives in
+  // onLoadEnd below.)
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") return;
+      webViewRef.current?.injectJavaScript(bounceOffSignInScript);
+    });
     return () => {
       subscription.remove();
     };
@@ -363,6 +415,9 @@ export function WebViewScreen() {
           onLoadEnd={() => {
             setRefreshing(false);
             webViewRef.current?.injectJavaScript(readWebTokenScript);
+            // Cold-start reset: if the freshly loaded page ever sits on /sign-in
+            // without an OAuth payload, send it back to the landing page.
+            webViewRef.current?.injectJavaScript(bounceOffSignInScript);
             if (pendingNavigationPathRef.current) {
               navigateWebViewToPath(pendingNavigationPathRef.current);
               pendingNavigationPathRef.current = null;
