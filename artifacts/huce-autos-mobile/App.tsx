@@ -10,8 +10,8 @@ SystemUI.setBackgroundColorAsync("#195A32");
 export default function App() {
   return (
     <AppProviders>
-      {/* Set top status bar color to brand green, with light text */}
-      <StatusBar style="light" backgroundColor="#195A32" />
+      {/* Light status-bar content only; edge-to-edge keeps the bar transparent (no color API) */}
+      <StatusBar style="light" />
       <RootNavigator />
     </AppProviders>
   );
