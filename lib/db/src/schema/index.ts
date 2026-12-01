@@ -12,3 +12,4 @@ export * from "./cms";
 export * from "./audit";
 export * from "./notifications";
 export * from "./finance-settings";
+export * from "./platform-settings";

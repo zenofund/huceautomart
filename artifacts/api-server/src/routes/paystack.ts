@@ -20,24 +20,29 @@ import {
 import { requireAuth, type AuthRequest } from "../lib/auth-middleware";
 import { autoAssignInspector } from "../lib/inspectorAssignment";
 import {
-  initializeTransaction,
-  listBanks,
-  resolveAccount,
-  verifyTransaction,
-  verifyWebhookSignature,
-  type VerifyTransactionResponse,
-} from "../lib/paystack";
+  GATEWAYS,
+  getActiveGateway,
+  getGateway,
+  type PaymentProviderId,
+  type VerifyTransactionResult,
+} from "../lib/payments";
 import { createNotification } from "../lib/notifications";
 import { sendDepositSuccessfulEmail, sendPurchaseConfirmedEmail } from "../lib/email";
 
 const router = Router();
 
-// In-memory cache for the bank list (Paystack rarely changes these and the
-// list is ~250 entries we'd otherwise re-fetch on every form open).
-let bankCache: { fetchedAt: number; data: unknown[] } | null = null;
+// In-memory cache for the bank list (payment gateways rarely change these and
+// the list is ~250 entries we'd otherwise re-fetch on every form open). Cached
+// per gateway so switching the active gateway doesn't serve stale codes.
+type SlimBank = { name: string; code: string; slug?: string };
+let bankCache: {
+  gatewayId: PaymentProviderId;
+  fetchedAt: number;
+  data: SlimBank[];
+} | null = null;
 const BANK_CACHE_MS = 12 * 60 * 60 * 1000; // 12h
 let bankRefreshPromise: Promise<void> | null = null;
-const FALLBACK_BANKS = [
+const FALLBACK_BANKS: SlimBank[] = [
   { name: "Access Bank", code: "044", slug: "access-bank" },
   { name: "Citibank Nigeria", code: "023", slug: "citibank-nigeria" },
   { name: "Ecobank Nigeria", code: "050", slug: "ecobank-nigeria" },
@@ -125,20 +130,14 @@ async function syncSellerProfileBankFromDefault(tx: any, userId: number) {
   });
 }
 
-function toSlimBanks(
-  banks: Awaited<ReturnType<typeof listBanks>>,
-): { name: string; code: string; slug: string }[] {
-  return banks
-    .filter((b) => b.active && b.currency === "NGN")
-    .map((b) => ({ name: b.name, code: b.code, slug: b.slug }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-async function refreshBankCache(req: AuthRequest): Promise<void> {
+async function refreshBankCache(
+  req: AuthRequest,
+  gatewayId: PaymentProviderId,
+): Promise<void> {
   if (bankRefreshPromise) return bankRefreshPromise;
   bankRefreshPromise = (async () => {
-    const banks = await listBanks("nigeria");
-    bankCache = { fetchedAt: Date.now(), data: toSlimBanks(banks) };
+    const banks = await getGateway(gatewayId).listBanks();
+    bankCache = { gatewayId, fetchedAt: Date.now(), data: banks };
   })()
     .catch((err) => {
       req.log.warn({ err }, "background bank cache refresh failed");
@@ -150,17 +149,25 @@ async function refreshBankCache(req: AuthRequest): Promise<void> {
 }
 
 // ─── GET /api/paystack/banks ────────────────────────────────────────────────
+// Path retained for backward compatibility; it now returns the bank list of
+// whichever gateway is currently active.
 router.get("/paystack/banks", requireAuth, async (req: AuthRequest, res) => {
   try {
-    if (bankCache && Date.now() - bankCache.fetchedAt < BANK_CACHE_MS) {
-      res.json({ data: bankCache.data, source: "cache" });
+    const gateway = await getActiveGateway();
+
+    const fresh =
+      bankCache &&
+      bankCache.gatewayId === gateway.id &&
+      Date.now() - bankCache.fetchedAt < BANK_CACHE_MS;
+    if (fresh) {
+      res.json({ data: bankCache!.data, source: "cache" });
       return;
     }
 
     // Serve stale cache immediately and refresh in background. This keeps the
-    // bank dropdown snappy even when Paystack is slow.
-    if (bankCache?.data?.length) {
-      void refreshBankCache(req);
+    // bank dropdown snappy even when the upstream gateway is slow.
+    if (bankCache?.data?.length && bankCache.gatewayId === gateway.id) {
+      void refreshBankCache(req, gateway.id);
       res.json({
         data: bankCache.data,
         source: "stale_cache",
@@ -169,26 +176,25 @@ router.get("/paystack/banks", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const banks = await listBanks("nigeria");
-    const slim = toSlimBanks(banks);
-    bankCache = { fetchedAt: Date.now(), data: slim };
-    res.json({ data: slim, source: "paystack" });
+    const banks = await gateway.listBanks();
+    bankCache = { gatewayId: gateway.id, fetchedAt: Date.now(), data: banks };
+    res.json({ data: banks, source: gateway.id });
   } catch (err) {
     req.log.error({ err }, "listBanks failed");
-    // Graceful fallback: keep bank verification usable when upstream Paystack
-    // bank directory is temporarily unavailable.
+    // Graceful fallback: keep bank verification usable when the upstream bank
+    // directory is temporarily unavailable.
     if (bankCache?.data?.length) {
       res.json({
         data: bankCache.data,
         source: "stale_cache",
-        warning: "Paystack banks temporarily unavailable; using cached list.",
+        warning: "Bank directory temporarily unavailable; using cached list.",
       });
       return;
     }
     res.json({
       data: FALLBACK_BANKS,
       source: "fallback",
-      warning: "Paystack banks temporarily unavailable; using fallback list.",
+      warning: "Bank directory temporarily unavailable; using fallback list.",
     });
   }
 });
@@ -216,17 +222,21 @@ router.post(
         res.status(400).json({ error: "Bank code is required" });
         return;
       }
-      const data = await resolveAccount(acct, code);
+      const gateway = await getActiveGateway();
+      const data = await gateway.resolveAccount(acct, code);
       res.json({
-        accountNumber: data.account_number,
-        accountName: data.account_name,
+        accountNumber: data.accountNumber,
+        accountName: data.accountName,
       });
     } catch (err) {
       req.log.warn({ err }, "resolveAccount failed");
       res.status(400).json({
         error:
           err instanceof Error
-            ? err.message.replace(/^Paystack \/bank\/resolve.*?failed: /, "")
+            ? err.message.replace(
+                /^(Paystack|Flutterwave) .*?failed: /,
+                "",
+              )
             : "Could not resolve account",
       });
     }
@@ -333,7 +343,7 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const resolved = await resolveAccount(acct, code);
+    const resolved = await (await getActiveGateway()).resolveAccount(acct, code);
 
     const result = await db.transaction(async (tx) => {
       if (makeDefault) {
@@ -351,7 +361,7 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
           and(
             eq(bankAccountsTable.userId, req.user!.userId),
             eq(bankAccountsTable.bankCode, code),
-            eq(bankAccountsTable.accountNumber, resolved.account_number),
+            eq(bankAccountsTable.accountNumber, resolved.accountNumber),
           ),
         )
         .limit(1)
@@ -362,7 +372,7 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
           .update(bankAccountsTable)
           .set({
             bankName: name,
-            accountName: resolved.account_name,
+            accountName: resolved.accountName,
             isDefault: makeDefault ? true : existing.isDefault,
             updatedAt: new Date(),
           })
@@ -378,8 +388,8 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
           userId: req.user!.userId,
           bankCode: code,
           bankName: name,
-          accountNumber: resolved.account_number,
-          accountName: resolved.account_name,
+          accountNumber: resolved.accountNumber,
+          accountName: resolved.accountName,
           isDefault: Boolean(makeDefault),
         })
         .returning();
@@ -590,7 +600,18 @@ router.post("/payments/init", requireAuth, async (req: AuthRequest, res) => {
 
     const reference = `HUCE-${purpose.toUpperCase().slice(0, 4)}-${randomUUID()}`;
 
-    const init = await initializeTransaction({
+    // Route the charge through whichever gateway the admin has activated.
+    const gateway = await getActiveGateway();
+    if (!gateway.isConfigured()) {
+      res.status(503).json({
+        error: `Payment gateway "${gateway.id}" is not configured. Missing: ${gateway
+          .missingConfig()
+          .join(", ")}`,
+      });
+      return;
+    }
+
+    const init = await gateway.initializeTransaction({
       email: user.email,
       amountNaira,
       reference,
@@ -604,15 +625,18 @@ router.post("/payments/init", requireAuth, async (req: AuthRequest, res) => {
       purpose: purpose as "wallet_topup" | "inspection" | "listing_purchase" | "subscription",
       amount: amountNaira,
       status: "initialized",
+      provider: init.provider,
       inspectionId,
       listingId,
       planId: subscriptionPlanId,
-      authorizationUrl: init.authorization_url,
+      authorizationUrl: init.redirectUrl,
+      providerResponse: init.raw,
     });
 
     res.status(201).json({
       reference,
-      authorizationUrl: init.authorization_url,
+      provider: init.provider,
+      authorizationUrl: init.redirectUrl,
       amount: amountNaira,
     });
   } catch (err) {
@@ -631,7 +655,7 @@ router.post("/payments/init", requireAuth, async (req: AuthRequest, res) => {
 
 async function applyPaymentSuccess(
   reference: string,
-  paystack: VerifyTransactionResponse,
+  verified: VerifyTransactionResult,
 ): Promise<{ status: "applied" | "already" | "missing" | "mismatch"; intent?: PaymentIntent }> {
   const txResult = await db.transaction(async (tx) => {
     const intent = await tx
@@ -645,14 +669,14 @@ async function applyPaymentSuccess(
     if (!intent) return { status: "missing" as const };
     if (intent.status === "success") return { status: "already" as const, intent };
 
-    // Paystack returns kobo; we stored naira.
-    const paidNaira = Math.round(paystack.amount) / 100;
+    // Providers normalize amounts to naira at the gateway boundary.
+    const paidNaira = verified.amountNaira;
     if (Math.abs(paidNaira - intent.amount) > 0.01) {
       await tx
         .update(paymentIntentsTable)
         .set({
           status: "failed",
-          paystackResponse: paystack,
+          providerResponse: verified.raw,
           updatedAt: new Date(),
         })
         .where(eq(paymentIntentsTable.id, intent.id));
@@ -665,9 +689,9 @@ async function applyPaymentSuccess(
       .update(paymentIntentsTable)
       .set({
         status: "success",
-        channel: paystack.channel ?? null,
-        paidAt: paystack.paid_at ? new Date(paystack.paid_at) : new Date(),
-        paystackResponse: paystack,
+        channel: verified.channel ?? null,
+        paidAt: verified.paidAt ? new Date(verified.paidAt) : new Date(),
+        providerResponse: verified.raw,
         updatedAt: new Date(),
       })
       .where(
@@ -709,11 +733,11 @@ async function applyPaymentSuccess(
         type: "deposit",
         amount: intent.amount,
         status: "completed",
-        reference: `PSK-${reference}`,
-        description: "Wallet top-up via Paystack",
+        reference: `${intent.provider === "flutterwave" ? "FLW" : "PSK"}-${reference}`,
+        description: `Wallet top-up via ${intent.provider}`,
         balanceBefore: updated.balance - intent.amount,
         balanceAfter: updated.balance,
-        metadata: { paystackReference: reference },
+        metadata: { provider: intent.provider, gatewayReference: reference },
       });
     } else if (intent.purpose === "inspection" && intent.inspectionId) {
       // Mark the inspection as paid. We don't touch the workflow status
@@ -785,7 +809,7 @@ async function applyPaymentSuccess(
             amount: intent.amount,
             platformFee: 0,
             sellerPayout: intent.amount,
-            paymentMethod: "paystack",
+            paymentMethod: intent.provider,
             // Funds are held in escrow until buyer confirms purchase.
             paymentStatus: "in_escrow",
             receiptNumber: `RCP-${reference}`,
@@ -996,31 +1020,37 @@ router.get(
         return;
       }
 
-      const paystack = await verifyTransaction(reference);
-      if (paystack.status !== "success") {
-        await db
-          .update(paymentIntentsTable)
-          .set({
-            status: paystack.status === "abandoned" ? "abandoned" : "failed",
-            paystackResponse: paystack,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(paymentIntentsTable.id, intent.id),
-              eq(paymentIntentsTable.status, "initialized"),
-            ),
-          );
+      // Verify against the SAME gateway that created the intent (not the
+      // currently-active one) so an admin switching gateways mid-flight
+      // cannot break an in-progress payment.
+      const gateway = getGateway(intent.provider as PaymentProviderId);
+      const verified = await gateway.verifyTransaction(reference);
+      if (verified.status !== "success") {
+        if (verified.status === "failed" || verified.status === "abandoned") {
+          await db
+            .update(paymentIntentsTable)
+            .set({
+              status: verified.status,
+              providerResponse: verified.raw,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(paymentIntentsTable.id, intent.id),
+                eq(paymentIntentsTable.status, "initialized"),
+              ),
+            );
+        }
         res.json({
           reference,
-          status: paystack.status,
+          status: verified.status,
           purpose: intent.purpose,
           amount: intent.amount,
         });
         return;
       }
 
-      const result = await applyPaymentSuccess(reference, paystack);
+      const result = await applyPaymentSuccess(reference, verified);
       const isSuccess = result.status === "applied" || result.status === "already";
       res.json({
         reference,
@@ -1048,12 +1078,13 @@ router.post(
   async (req, res) => {
     const signature = req.header("x-paystack-signature");
     const rawBody = req.body as Buffer;
-    if (!Buffer.isBuffer(rawBody) || !verifyWebhookSignature(rawBody, signature)) {
+    const gateway = GATEWAYS.paystack;
+    if (!Buffer.isBuffer(rawBody) || !gateway.verifyWebhookSignature(rawBody, signature)) {
       res.status(401).json({ error: "Invalid signature" });
       return;
     }
 
-    let event: { event?: string; data?: VerifyTransactionResponse };
+    let event: { event?: string; data?: { reference?: string } };
     try {
       event = JSON.parse(rawBody.toString("utf8")) as typeof event;
     } catch {
@@ -1066,12 +1097,65 @@ router.post(
         // Re-verify with Paystack instead of trusting the webhook payload
         // outright — Paystack themselves recommend this defence-in-depth
         // step.
-        const verified = await verifyTransaction(event.data.reference);
+        const verified = await gateway.verifyTransaction(event.data.reference);
         if (verified.status === "success") {
           await applyPaymentSuccess(event.data.reference, verified);
         }
       } catch (err) {
         req.log.error({ err }, "webhook applyPayment failed");
+      }
+    }
+
+    res.json({ ok: true });
+  },
+);
+
+// ─── Webhook (Flutterwave → us) ─────────────────────────────────────────────
+// Flutterwave authenticates webhooks with a static "verif-hash" header that
+// must equal the secret hash configured in the dashboard (no HMAC). It also
+// expects a 200 within 60s and retries a few times, so we acknowledge fast
+// and treat failures as best-effort. Mounted with a raw body parser in app.ts
+// (see /api/flutterwave/webhook) though Flutterwave's hash check does not
+// depend on the body bytes.
+router.post(
+  "/flutterwave/webhook",
+  raw({ type: "*/*" }),
+  async (req, res) => {
+    const signature = req.header("verif-hash");
+    const rawBody = Buffer.isBuffer(req.body)
+      ? (req.body as Buffer)
+      : Buffer.from(JSON.stringify(req.body ?? {}));
+    const gateway = GATEWAYS.flutterwave;
+    if (!gateway.verifyWebhookSignature(rawBody, signature)) {
+      res.status(401).json({ error: "Invalid signature" });
+      return;
+    }
+
+    let event: {
+      event?: string;
+      data?: { tx_ref?: string; status?: string };
+    };
+    try {
+      event = JSON.parse(rawBody.toString("utf8")) as typeof event;
+    } catch {
+      res.status(400).json({ error: "Invalid JSON" });
+      return;
+    }
+
+    const reference = event.data?.tx_ref;
+    // Flutterwave sends charge.completed for successful payments.
+    if (
+      (event.event === "charge.completed" || event.event === "charge.success") &&
+      reference
+    ) {
+      try {
+        // Re-verify server-side rather than trusting the payload.
+        const verified = await gateway.verifyTransaction(reference);
+        if (verified.status === "success") {
+          await applyPaymentSuccess(reference, verified);
+        }
+      } catch (err) {
+        req.log.error({ err }, "flutterwave webhook applyPayment failed");
       }
     }
 

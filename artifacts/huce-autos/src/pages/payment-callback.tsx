@@ -31,11 +31,13 @@ export default function PaymentCallbackPage() {
   >({ kind: "loading" });
 
   useEffect(() => {
-    // Paystack appends ?reference=... and ?trxref=... when redirecting back.
+    // Paystack appends ?reference=... and ?trxref=... when redirecting back;
+    // Flutterwave appends ?status=...&tx_ref=...&transaction_id=...
     const params = new URLSearchParams(window.location.search);
     const reference =
       params.get("reference") ??
       params.get("trxref") ??
+      params.get("tx_ref") ??
       sessionStorage.getItem("huce.lastPaymentRef");
     if (!reference) {
       setState({ kind: "err", message: "No payment reference in URL" });

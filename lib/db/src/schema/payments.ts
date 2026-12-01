@@ -96,7 +96,13 @@ export const paymentIntentsTable = pgTable("payment_intents", {
   }),
   authorizationUrl: text("authorization_url"),
   channel: text("channel"),
+  // Which gateway processed this intent ("paystack" | "flutterwave"). Defaults
+  // to paystack so every pre-existing row stays correctly attributed.
+  provider: text("provider").notNull().default("paystack"),
   paidAt: timestamp("paid_at"),
+  // Raw gateway response blob (provider-neutral). `paystack_response` is kept
+  // for legacy rows and older readers.
+  providerResponse: json("provider_response").$type<Record<string, unknown>>(),
   paystackResponse: json("paystack_response").$type<Record<string, unknown>>(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

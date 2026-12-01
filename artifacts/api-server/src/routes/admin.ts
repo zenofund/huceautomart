@@ -43,7 +43,7 @@ import { autoAssignInspector } from "../lib/inspectorAssignment";
 import { createNotification, createRoleNotifications } from "../lib/notifications";
 import { sendInspectionAssignedEmail } from "../lib/email";
 import { deleteManagedMediaRef } from "../lib/mediaCleanup";
-import { createTransferRecipient, initiateTransfer } from "../lib/paystack";
+import { getActiveGateway, listGateways, isPaymentProviderId, getActiveGatewayId, setActiveGatewayId } from "../lib/payments";
 
 const router = Router();
 
@@ -4329,6 +4329,59 @@ router.put("/admin/finances/escrow-fee", requireAdmin, async (req: AuthRequest, 
   }
 });
 
+// GET /admin/payments/gateway
+// Returns the currently active payment gateway plus the full list of
+// available gateways and whether each is configured (missing env vars).
+router.get("/admin/payments/gateway", requireAdmin, async (_req: AuthRequest, res) => {
+  try {
+    const activeId = await getActiveGatewayId();
+    res.json({ active: activeId, gateways: listGateways() });
+  } catch (err) {
+    console.error("admin payments gateway read error", err);
+    res.status(500).json({ error: "Failed to read payment gateway settings" });
+  }
+});
+
+// PUT /admin/payments/gateway
+// Switches the active payment gateway used for new transactions and payouts.
+router.put("/admin/payments/gateway", requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const raw = (req.body as { gateway?: unknown } | undefined)?.gateway;
+    if (!isPaymentProviderId(raw)) {
+      res.status(400).json({ error: "Invalid gateway" });
+      return;
+    }
+
+    const gateways = listGateways();
+    const target = gateways.find((g) => g.id === raw);
+    if (!target?.configured) {
+      res.status(400).json({
+        error: `${target?.label ?? raw} is not configured`,
+        missing: target?.missing ?? [],
+      });
+      return;
+    }
+
+    const previous = await getActiveGatewayId();
+    await setActiveGatewayId(raw, req.user!.userId);
+
+    void writeAuditLog({
+      userId: req.user!.userId,
+      action: "payment.gateway.updated",
+      resourceType: "platform_setting",
+      resourceId: null,
+      details: { from: previous, to: raw },
+      ipAddress: requestIp(req),
+      userAgent: req.headers["user-agent"] ? String(req.headers["user-agent"]) : null,
+    }).catch(() => {});
+
+    res.json({ success: true, active: raw });
+  } catch (err) {
+    console.error("admin payments gateway update error", err);
+    res.status(500).json({ error: "Failed to update payment gateway" });
+  }
+});
+
 // GET /admin/finances/chart?year=2025
 // Returns monthly platform earnings aggregated by month for a given year.
 router.get("/admin/finances/chart", requireAdmin, async (req: AuthRequest, res): Promise<any> => {
@@ -4431,6 +4484,14 @@ type WithdrawalMetadata = {
   paystackReference?: string;
   paystackStatus?: string;
   paystackFailureReason?: string;
+  // Provider-neutral payout fields (written once payouts follow the active
+  // gateway; the paystack* keys above are kept for legacy rows).
+  payoutProvider?: string;
+  payoutRecipientCode?: string;
+  payoutTransferCode?: string;
+  payoutReference?: string;
+  payoutStatus?: string;
+  payoutFailureReason?: string;
   escrowFeePercent?: number;
   escrowFeeAmount?: number;
   netPayoutAmount?: number;
@@ -4688,11 +4749,16 @@ router.get("/admin/finances/withdrawals", requireAdmin, async (req: AuthRequest,
           rejectionReason: meta.rejectionReason ?? null,
         },
         transfer: {
-          recipientCode: meta.paystackRecipientCode ?? null,
-          transferCode: meta.paystackTransferCode ?? null,
-          reference: meta.paystackReference ?? null,
-          status: meta.paystackStatus ?? null,
-          failureReason: meta.paystackFailureReason ?? null,
+          provider:
+            meta.payoutProvider ?? (meta.paystackRecipientCode ? "paystack" : null),
+          recipientCode:
+            meta.payoutRecipientCode ?? meta.paystackRecipientCode ?? null,
+          transferCode:
+            meta.payoutTransferCode ?? meta.paystackTransferCode ?? null,
+          reference: meta.payoutReference ?? meta.paystackReference ?? null,
+          status: meta.payoutStatus ?? meta.paystackStatus ?? null,
+          failureReason:
+            meta.payoutFailureReason ?? meta.paystackFailureReason ?? null,
         },
       };
     });
@@ -4838,25 +4904,17 @@ router.post("/admin/finances/withdrawals/:id/approve", requireAdmin, async (req:
       return;
     }
 
-    let recipientCode = reserved.meta.paystackRecipientCode;
-    if (!recipientCode) {
-      const recipient = await createTransferRecipient({
-        name: reserved.meta.accountName ?? "Huce Autos User",
-        accountNumber: reserved.meta.accountNumber ?? "",
-        bankCode: reserved.meta.bankCode ?? "",
-        currency: "NGN",
-      });
-      recipientCode = recipient.recipient_code;
-    }
-    if (!recipientCode) {
-      throw new Error("Missing transfer recipient code");
-    }
-
-    const transfer = await initiateTransfer({
+    // Payouts follow whichever gateway the admin has made active. Each
+    // provider's createPayout handles its own recipient/beneficiary setup.
+    const gateway = await getActiveGateway();
+    const payout = await gateway.createPayout({
       amountNaira: reserved.payoutAmount,
-      recipientCode,
+      accountNumber: reserved.meta.accountNumber ?? "",
+      bankCode: reserved.meta.bankCode ?? "",
+      accountName: reserved.meta.accountName ?? "Huce Autos User",
       reason: reserved.reason ?? "Wallet withdrawal payout",
       reference: reserved.transferReference,
+      recipientCode: reserved.meta.payoutRecipientCode ?? reserved.meta.paystackRecipientCode ?? null,
     });
 
     await db
@@ -4868,11 +4926,12 @@ router.post("/admin/finances/withdrawals/:id/approve", requireAdmin, async (req:
           processing: false,
           approvedByUserId: adminId,
           approvedAt: nowIso,
-          paystackRecipientCode: recipientCode,
-          paystackTransferCode: transfer.transfer_code,
-          paystackReference: transfer.reference,
-          paystackStatus: transfer.status,
-          paystackFailureReason: null,
+          payoutProvider: payout.provider,
+          payoutRecipientCode: payout.recipientCode ?? reserved.meta.payoutRecipientCode ?? null,
+          payoutTransferCode: payout.transferCode,
+          payoutReference: payout.reference,
+          payoutStatus: payout.status,
+          payoutFailureReason: null,
         },
         updatedAt: new Date(),
       })
@@ -4882,9 +4941,10 @@ router.post("/admin/finances/withdrawals/:id/approve", requireAdmin, async (req:
       success: true,
       withdrawalId: reserved.withdrawalId,
       transfer: {
-        reference: transfer.reference,
-        transferCode: transfer.transfer_code,
-        status: transfer.status,
+        reference: payout.reference,
+        transferCode: payout.transferCode,
+        status: payout.status,
+        provider: payout.provider,
       },
     });
   } catch (err) {
@@ -4929,7 +4989,7 @@ router.post("/admin/finances/withdrawals/:id/approve", requireAdmin, async (req:
               processing: false,
               approvedByUserId: adminId,
               approvedAt: nowIso,
-              paystackFailureReason:
+              payoutFailureReason:
                 err instanceof Error ? err.message : "Failed to initiate transfer",
             },
             updatedAt: new Date(),

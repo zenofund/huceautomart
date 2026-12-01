@@ -264,6 +264,9 @@ In the **Environment** tab of your Web Service, add each variable:
 | `JWT_SECRET` | A long random string — generate with `openssl rand -hex 32` |
 | `PAYSTACK_SECRET_KEY` | Your Paystack live secret key (`sk_live_…`) |
 | `PAYSTACK_PUBLIC_KEY` | Your Paystack live public key (`pk_live_…`) |
+| `FLW_SECRET_KEY` | Your Flutterwave live secret key (`FLWSECK-…`) |
+| `FLW_PUBLIC_KEY` | Your Flutterwave live public key (`FLWPUBK-…`) |
+| `FLW_SECRET_HASH` | The secret hash you set for the Flutterwave webhook |
 | `ALLOWED_ORIGIN` | `https://huceautos.com` |
 | `COOKIE_DOMAIN` | `.huceautos.com` |
 | `GCS_PROJECT_ID` | Your Google Cloud project ID |
@@ -545,6 +548,9 @@ Verify the webhook is working by making a test payment and checking Render's log
 | `JWT_SECRET` | Yes | 64-character random hex string |
 | `PAYSTACK_SECRET_KEY` | Yes | `sk_live_…` |
 | `PAYSTACK_PUBLIC_KEY` | Yes | `pk_live_…` |
+| `FLW_SECRET_KEY` | No | `FLWSECK-…` (required to enable Flutterwave) |
+| `FLW_PUBLIC_KEY` | No | `FLWPUBK-…` |
+| `FLW_SECRET_HASH` | No | Secret hash configured on the Flutterwave webhook |
 | `ALLOWED_ORIGIN` | Yes | `https://huceautos.com` |
 | `COOKIE_DOMAIN` | Yes | `.huceautos.com` (leading dot) |
 | `GCS_PROJECT_ID` | Yes | Google Cloud project ID |

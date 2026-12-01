@@ -84,6 +84,18 @@ interface GoogleAuthHealthResponse {
   missing: string[];
 }
 
+interface PaymentGatewayInfo {
+  id: "paystack" | "flutterwave";
+  label: string;
+  configured: boolean;
+  missing: string[];
+}
+
+interface PaymentGatewayResponse {
+  active: "paystack" | "flutterwave";
+  gateways: PaymentGatewayInfo[];
+}
+
 interface SettingsUserRow {
   id: number;
   firstName: string;
@@ -277,6 +289,40 @@ function AdminProfilePanel() {
     queryKey: ["admin-google-auth-health"],
     queryFn: () => fetchJSON<GoogleAuthHealthResponse>("/auth/google/health"),
   });
+  const gatewayQuery = useQuery({
+    queryKey: ["admin-payment-gateway"],
+    queryFn: () => fetchJSON<PaymentGatewayResponse>("/admin/payments/gateway"),
+  });
+  const [savingGateway, setSavingGateway] = useState<string | null>(null);
+
+  const handleGatewayChange = async (id: "paystack" | "flutterwave") => {
+    setSavingGateway(id);
+    try {
+      const res = await fetch("/api/admin/payments/gateway", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gateway: id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Failed to switch gateway");
+      toast({
+        title: "Payment gateway updated",
+        description: `New payments and payouts will use ${
+          gatewayQuery.data?.gateways.find((g) => g.id === id)?.label ?? id
+        }.`,
+      });
+      await gatewayQuery.refetch();
+    } catch (err) {
+      toast({
+        title: "Could not switch gateway",
+        description: err instanceof Error ? err.message : "Something went wrong.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingGateway(null);
+    }
+  };
 
   useEffect(() => {
     if (!authUser) return;
@@ -646,6 +692,80 @@ function AdminProfilePanel() {
                 </p>
               )}
             </div>
+          )}
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 md:gap-10 py-8 border-t border-gray-200">
+        <div>
+          <h3 className="text-sm font-bold text-gray-900">Payment Gateway</h3>
+          <p className="mt-1 text-xs text-gray-500">
+            Choose which gateway processes new payments and payouts. In-flight
+            payments finish on the gateway that started them.
+          </p>
+          <div className="mt-4">
+            <SaveButton
+              disabled={gatewayQuery.isFetching}
+              onClick={() => gatewayQuery.refetch()}
+            >
+              {gatewayQuery.isFetching ? "Checking..." : "Refresh"}
+            </SaveButton>
+          </div>
+        </div>
+        <div className="space-y-3 max-w-xl">
+          {gatewayQuery.isLoading ? (
+            <Skeleton className="h-20 w-full" />
+          ) : gatewayQuery.isError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              Unable to fetch payment gateway settings. Ensure you are logged in
+              as admin and API is running.
+            </div>
+          ) : (
+            gatewayQuery.data?.gateways.map((gw) => {
+              const isActive = gatewayQuery.data?.active === gw.id;
+              return (
+                <div
+                  key={gw.id}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl border px-4 py-3",
+                    isActive ? "border-primary bg-primary/5" : "border-gray-200",
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-gray-900">
+                        {gw.label}
+                      </span>
+                      {isActive && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      className={cn(
+                        "mt-1 text-xs",
+                        gw.configured ? "text-green-700" : "text-amber-700",
+                      )}
+                    >
+                      {gw.configured
+                        ? "Configured"
+                        : `Missing: ${gw.missing.join(", ") || "Unknown"}`}
+                    </p>
+                  </div>
+                  <SaveButton
+                    disabled={isActive || !gw.configured || savingGateway !== null}
+                    onClick={() => handleGatewayChange(gw.id)}
+                  >
+                    {savingGateway === gw.id
+                      ? "Switching..."
+                      : isActive
+                        ? "In Use"
+                        : "Activate"}
+                  </SaveButton>
+                </div>
+              );
+            })
           )}
         </div>
       </section>

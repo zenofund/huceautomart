@@ -44,6 +44,10 @@ app.use(cookieParser());
 // raw request bytes. If express.json() parsed it first, req.body would be a
 // JS object and signature verification would always fail.
 app.use("/api/paystack/webhook", express.raw({ type: "*/*", limit: "1mb" }));
+// The Flutterwave webhook uses a static verif-hash header (no HMAC over the
+// body), but it is registered the same way so its handler receives the raw
+// body for consistent parsing/logging.
+app.use("/api/flutterwave/webhook", express.raw({ type: "*/*", limit: "1mb" }));
 // Body parser limits are intentionally generous: profile/listing flows used
 // to inline base64 image data in JSON which trivially blew past the 100kb
 // default and caused the server to return HTML 413 pages. Image uploads now
