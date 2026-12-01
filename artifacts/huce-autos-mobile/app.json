@@ -8,6 +8,13 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "scheme": "huceautos",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/9500fcc2-b56d-4230-8851-e83a9124e7af",
+      "checkAutomatically": "ON_LOAD"
+    },
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
