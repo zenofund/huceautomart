@@ -132,10 +132,12 @@ export default function SellPage() {
     onError: (e: Error) => setNotice({ type: "error", msg: e.message }),
   });
 
-  // Handle Paystack callback: /sell?reference=HUCE-SUBS-xxx
+  // Handle payment callback: /sell?reference=HUCE-SUBS-xxx (Paystack) or
+  // /sell?tx_ref=HUCE-SUBS-xxx (Flutterwave).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const ref = params.get("reference");
+    const ref =
+      params.get("reference") ?? params.get("tx_ref") ?? params.get("trxref");
     if (!ref || !ref.startsWith("HUCE-SUBS-")) return;
 
     // Remove query param from URL without navigation

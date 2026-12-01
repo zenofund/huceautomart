@@ -50,7 +50,7 @@ export default function BuyerBankAccountsPage() {
     (async () => {
       try {
         const [b, a] = await Promise.all([
-          jsonFetch<{ data: Bank[] }>("/api/paystack/banks"),
+          jsonFetch<{ data: Bank[] }>("/api/payments/banks"),
           jsonFetch<{ data: BankAccount[] }>("/api/me/bank-accounts"),
         ]);
         if (cancelled) return;
@@ -80,7 +80,7 @@ export default function BuyerBankAccountsPage() {
     (async () => {
       try {
         const res = await jsonFetch<{ accountName: string }>(
-          "/api/paystack/resolve-account",
+          "/api/payments/resolve-account",
           {
             method: "POST",
             body: JSON.stringify({ accountNumber, bankCode }),

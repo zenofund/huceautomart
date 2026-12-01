@@ -47,7 +47,7 @@ export function ProfileBankTab() {
     (async () => {
       try {
         const [banksRes, accountsRes] = await Promise.all([
-          jsonFetch<{ data: Bank[] }>("/api/paystack/banks"),
+          jsonFetch<{ data: Bank[] }>("/api/payments/banks"),
           jsonFetch<{ data: BankAccount[] }>("/api/me/bank-accounts"),
         ]);
         if (cancelled) return;
@@ -78,7 +78,7 @@ export function ProfileBankTab() {
     (async () => {
       try {
         const res = await jsonFetch<{ accountName: string }>(
-          "/api/paystack/resolve-account",
+          "/api/payments/resolve-account",
           {
             method: "POST",
             body: JSON.stringify({ accountNumber, bankCode }),

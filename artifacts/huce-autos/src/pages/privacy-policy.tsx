@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
             <li><strong>Personal Information:</strong> Name, email address, phone number, and physical address provided during account registration or profile updates.</li>
             <li><strong>Authentication Data:</strong> Passwords, OTPs, and third-party OAuth tokens (e.g., Google Sign-In).</li>
             <li><strong>Media and Files:</strong> Photos, documents, or vehicle inspection reports you upload for car listings, profile avatars, or verification.</li>
-            <li><strong>Financial Information:</strong> Payment transaction details processed securely via third-party providers (e.g., Paystack) for escrow, wallet funding, and withdrawals.</li>
+            <li><strong>Financial Information:</strong> Payment transaction details processed securely via third-party payment providers (e.g., Paystack, Flutterwave) for escrow, wallet funding, and withdrawals.</li>
             <li><strong>Device and Usage Information:</strong> IP addresses, device identifiers, Expo Push Notification tokens, and interactions with the App to ensure security and proper functionality.</li>
           </ul>
         </article>
@@ -59,7 +59,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul className="list-disc list-inside text-sm md:text-base leading-relaxed text-muted-foreground ml-4 space-y-2">
             <li><strong>With Other Users:</strong> Necessary details (like your public profile or listing contact info) are shared to facilitate marketplace interactions.</li>
-            <li><strong>Service Providers:</strong> We use third parties for payment processing, email delivery, push notifications, and hosting (e.g., Paystack, Expo, Render).</li>
+            <li><strong>Service Providers:</strong> We use third parties for payment processing, email delivery, push notifications, and hosting (e.g., Paystack, Flutterwave, Expo, Render).</li>
             <li><strong>Legal Requirements:</strong> If required by law, court order, or governmental request to protect our rights and user safety.</li>
           </ul>
         </article>

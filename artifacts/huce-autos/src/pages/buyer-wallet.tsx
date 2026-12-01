@@ -414,7 +414,7 @@ function downloadSingle(t: ApiTransaction, userName: string) {
 
 // ─── Deposit flow: method picker → amount entry ──────────────────────────────
 
-type DepositMethod = "paystack" | "bank";
+type DepositMethod = "card" | "bank";
 
 function DepositDialog({
   open,
@@ -471,12 +471,12 @@ function DepositDialog({
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <button
-            onClick={() => setMethod("paystack")}
+            onClick={() => setMethod("card")}
             className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-6 hover:border-primary hover:bg-primary/5 transition-colors"
-            data-testid="button-method-paystack"
+            data-testid="button-method-card"
           >
             <CreditCard className="h-6 w-6 text-gray-500" />
-            <span className="text-sm font-medium text-gray-600">Paystack</span>
+            <span className="text-sm font-medium text-gray-600">Card / Online</span>
           </button>
           <button
             onClick={() => setMethod("bank")}
@@ -502,8 +502,8 @@ function DepositDialog({
       }}
       title="Deposit"
       subtitle={
-        method === "paystack"
-          ? "You'll be redirected to Paystack to complete the payment."
+        method === "card"
+          ? "You'll be redirected to our secure payment provider to complete the payment."
           : "Enter the amount to credit via bank deposit."
       }
       size="md"
@@ -935,13 +935,14 @@ export default function BuyerWallet({
       prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v],
     );
 
-  const handleDeposit = async (amount: number, method: "paystack" | "bank") => {
+  const handleDeposit = async (amount: number, method: "card" | "bank") => {
     setSubmitting(true);
     try {
-      if (method === "paystack") {
-        // Initialize a Paystack transaction on the server, then redirect
-        // the buyer to Paystack's hosted checkout. The wallet is credited
-        // when Paystack calls our callback URL (and/or our webhook) and
+      if (method === "card") {
+        // Initialize a transaction on the server against whichever gateway
+        // is currently active (admin-selectable), then redirect the buyer to
+        // that gateway's hosted checkout. The wallet is credited when the
+        // gateway calls our callback URL (and/or our webhook) and
         // /api/payments/verify confirms the charge.
         const data = await jsonFetch<{
           reference: string;

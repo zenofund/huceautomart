@@ -7,7 +7,7 @@ import {
 } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth-middleware";
-import { resolveAccount } from "../lib/paystack";
+import { getActiveGateway } from "../lib/payments";
 import { createRoleNotifications } from "../lib/notifications";
 import { deleteManagedMediaRef } from "../lib/mediaCleanup";
 
@@ -220,8 +220,8 @@ router.patch(
 
       // Server-side bank verification. If the caller is touching ANY of the
       // bank fields, we require them to also send bankCode + bankName +
-      // bankAccountNumber, then we call Paystack to resolve the account
-      // name. The resolved name is the only thing we ever store as
+      // bankAccountNumber, then we resolve the account name via the active
+      // payment gateway. The resolved name is the only thing we ever store as
       // bankAccountName — the client value (if any) is ignored.
       const touchingBank =
         _sellerFields.bankName !== undefined ||
@@ -240,12 +240,13 @@ router.patch(
           return;
         }
         try {
-          const resolved = await resolveAccount(
+          const gateway = await getActiveGateway();
+          const resolved = await gateway.resolveAccount(
             _sellerFields.bankAccountNumber,
             bankCode,
           );
-          _sellerFields.bankAccountName = resolved.account_name;
-          _sellerFields.bankAccountNumber = resolved.account_number;
+          _sellerFields.bankAccountName = resolved.accountName;
+          _sellerFields.bankAccountNumber = resolved.accountNumber;
         } catch (err) {
           res.status(400).json({
             error:

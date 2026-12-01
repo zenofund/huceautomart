@@ -1057,10 +1057,12 @@ function SubscriptionTab() {
     },
   });
 
-  // Handle Paystack callback (?reference=HUCE-SUBS-xxx)
+  // Handle payment callback: ?reference=HUCE-SUBS-xxx (Paystack) or
+  // ?tx_ref=HUCE-SUBS-xxx (Flutterwave).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const ref = params.get("reference");
+    const ref =
+      params.get("reference") ?? params.get("tx_ref") ?? params.get("trxref");
     if (!ref || !ref.startsWith("HUCE-SUBS-")) return;
     window.history.replaceState({}, "", window.location.pathname + "?tab=subscription");
     (async () => {

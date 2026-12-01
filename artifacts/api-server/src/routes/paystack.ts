@@ -148,10 +148,9 @@ async function refreshBankCache(
   return bankRefreshPromise;
 }
 
-// ─── GET /api/paystack/banks ────────────────────────────────────────────────
-// Path retained for backward compatibility; it now returns the bank list of
-// whichever gateway is currently active.
-router.get("/paystack/banks", requireAuth, async (req: AuthRequest, res) => {
+// ─── GET /api/payments/banks ────────────────────────────────────────────────
+// Provider-neutral: returns the bank list for whichever gateway is active.
+router.get("/payments/banks", requireAuth, async (req: AuthRequest, res) => {
   try {
     const gateway = await getActiveGateway();
 
@@ -199,12 +198,13 @@ router.get("/paystack/banks", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// ─── POST /api/paystack/resolve-account ─────────────────────────────────────
+// ─── POST /api/payments/resolve-account ─────────────────────────────────────
 // Body: { accountNumber, bankCode } → { accountName }
-// Used by both the "verify before save" flow on the bank-accounts form and
-// the seller payout setup.
+// Provider-neutral: resolves via whichever gateway is active. Used by both the
+// "verify before save" flow on the bank-accounts form and the seller payout
+// setup.
 router.post(
-  "/paystack/resolve-account",
+  "/payments/resolve-account",
   requireAuth,
   async (req: AuthRequest, res) => {
     try {
@@ -323,8 +323,8 @@ router.get("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// Resolves the account against Paystack first so we never store a name a
-// user typed in by hand. If the same (user, bank, account) was already
+// Resolves the account against the active gateway first so we never store a
+// name a user typed in by hand. If the same (user, bank, account) was already
 // saved we return the existing row instead of erroring on the unique index.
 router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -520,7 +520,7 @@ router.post("/payments/init", requireAuth, async (req: AuthRequest, res) => {
         return;
       }
       // Block re-paying an already paid/closed inspection so a buyer can't
-      // initialize Paystack against a "scheduled" or "completed" record and
+      // initialize a payment against a "scheduled" or "completed" record and
       // see a successful charge with no business-effect on the apply step.
       if (insp.status !== "pending") {
         res.status(409).json({ error: "Inspection is already paid or closed" });
@@ -586,7 +586,7 @@ router.post("/payments/init", requireAuth, async (req: AuthRequest, res) => {
       subscriptionPlanId = plan.id;
     }
 
-    // Get the user's email for Paystack (it requires one even if we don't
+    // Get the user's email for the gateway (it requires one even if we don't
     // surface it on the redirect).
     const [user] = await db
       .select({ email: usersTable.email })
@@ -998,7 +998,7 @@ async function applyPaymentSuccess(
 }
 
 // ─── GET /api/payments/verify/:reference ────────────────────────────────────
-// Called from the Paystack callback page to confirm + apply the payment.
+// Called from the payment callback page to confirm + apply the payment.
 router.get(
   "/payments/verify/:reference",
   requireAuth,

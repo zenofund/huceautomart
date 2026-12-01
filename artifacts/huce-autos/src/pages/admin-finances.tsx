@@ -1129,7 +1129,7 @@ function WithdrawalRequestsTab() {
         open={!!approveTarget}
         onClose={() => setApproveTarget(null)}
         title="Approve Withdrawal"
-        subtitle="This will debit the seller wallet (gross) and initiate Paystack transfer (net)."
+        subtitle="This will debit the seller wallet (gross) and initiate transfer via the active payment gateway (net)."
         size="sm"
         footer={(
           <div className="grid grid-cols-2 gap-3">
@@ -1267,7 +1267,7 @@ function EscrowFeeTab() {
           placeholder="Enter percentage"
         />
         <p className="mt-2 text-xs text-gray-500">
-          Applied to seller withdrawal gross amount at approval time. Wallet debit stays gross; Paystack transfer sends net amount.
+          Applied to seller withdrawal gross amount at approval time. Wallet debit stays gross; the gateway transfer sends the net amount.
         </p>
         <button
           onClick={() => void save()}

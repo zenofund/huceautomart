@@ -277,8 +277,8 @@ router.get("/wallet/transactions", requireAuth, async (req: AuthRequest, res) =>
 // `completed`. Self-credit (the user calling this endpoint to mint balance)
 // was the previous critical vulnerability and is no longer possible.
 //
-// For instant credit, the buyer must use Paystack via /payments/init, which
-// only credits on a verified webhook.
+// For instant credit, the buyer must use the card/online flow via
+// /payments/init, which only credits on a verified webhook.
 
 router.post("/wallet/deposit", requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -599,7 +599,7 @@ router.post("/wallet/withdraw", requireAuth, async (req: AuthRequest, res) => {
 
     // Resolve the destination bank account. The UI sends a bankAccountId,
     // but we also accept (bankName, accountNumber) for backward-compat —
-    // either way, we MUST verify the account belongs to a Paystack-resolved
+    // either way, we MUST verify the account belongs to a gateway-resolved
     // row owned by this user. Free-text payouts are not allowed.
     const userId = req.user!.userId;
     let destination: typeof bankAccountsTable.$inferSelect | undefined;
