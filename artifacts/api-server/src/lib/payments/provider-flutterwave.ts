@@ -16,6 +16,12 @@ import type {
 
 const FLW_BASE = "https://api.flutterwave.com/v3";
 
+// Flutterwave documents that its API can take ~25–28s before it gives up, and
+// recommends tolerating (ideally retrying) slow responses rather than failing
+// fast, so this deadline must sit above that window or we abort requests that
+// would have succeeded. Override with FLW_TIMEOUT_MS if needed.
+const FLW_TIMEOUT_MS = Number(process.env.FLW_TIMEOUT_MS ?? 30_000);
+
 function getSecret(): string {
   const secret = process.env.FLW_SECRET_KEY;
   if (!secret) throw new Error("FLW_SECRET_KEY is not configured");
@@ -28,9 +34,25 @@ interface FlwEnvelope<T> {
   data: T;
 }
 
-async function flwFetch<T>(path: string, init?: RequestInit): Promise<T> {
+type RetryableError = Error & { retryable?: boolean };
+
+interface FlwFetchOptions extends RequestInit {
+  /** Extra attempts on transient (timeout / network / 429 / 5xx) failures. */
+  retries?: number;
+}
+
+function markRetryable(err: Error, retryable: boolean): RetryableError {
+  (err as RetryableError).retryable = retryable;
+  return err;
+}
+
+async function flwFetchOnce<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error("Request timed out")), 15_000);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, FLW_TIMEOUT_MS);
 
   let res: Response;
   try {
@@ -44,27 +66,46 @@ async function flwFetch<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new Error(`Flutterwave ${path} failed: Request timed out`);
-    }
-    throw err;
+    // A timeout or transport error is transient, so callers may retry it.
+    const message = timedOut
+      ? `Flutterwave ${path} timed out after ${FLW_TIMEOUT_MS}ms`
+      : `Flutterwave ${path} request failed: ${err instanceof Error ? err.message : String(err)}`;
+    throw markRetryable(new Error(message), true);
   } finally {
     clearTimeout(timer);
   }
 
-  let body: FlwEnvelope<T>;
+  const text = await res.text();
+  let body: FlwEnvelope<T> | undefined;
   try {
-    body = (await res.json()) as FlwEnvelope<T>;
+    body = JSON.parse(text) as FlwEnvelope<T>;
   } catch {
-    throw new Error(`Flutterwave returned ${res.status} with non-JSON body`);
+    body = undefined;
   }
 
-  if (!res.ok || body.status !== "success") {
-    throw new Error(
-      `Flutterwave ${path} failed: ${body.message ?? res.statusText}`,
+  if (!res.ok || !body || body.status !== "success") {
+    const detail = body?.message || text.slice(0, 300) || res.statusText;
+    // A non-429 4xx means the request itself was rejected, so a retry would
+    // fail identically; only server-side / rate-limit failures are retryable.
+    throw markRetryable(
+      new Error(`Flutterwave ${path} failed (HTTP ${res.status}): ${detail}`),
+      res.status >= 500 || res.status === 429,
     );
   }
   return body.data;
+}
+
+async function flwFetch<T>(path: string, init?: FlwFetchOptions): Promise<T> {
+  const { retries = 0, ...rest } = init ?? {};
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await flwFetchOnce<T>(path, rest);
+    } catch (err) {
+      const retryable = (err as RetryableError).retryable === true;
+      if (!retryable || attempt >= retries) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
 }
 
 function normalizeStatus(status: string | undefined): VerifyTransactionResult["status"] {
@@ -126,7 +167,9 @@ export const flutterwaveGateway: PaymentGateway = {
     const data = await flwFetch<
       | Record<string, unknown>
       | Array<Record<string, unknown>>
-    >(`/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`);
+    >(`/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`, {
+      retries: 1,
+    });
 
     // The endpoint has historically returned either an object or a list.
     const tx = (Array.isArray(data) ? data[0] : data) as
@@ -157,6 +200,7 @@ export const flutterwaveGateway: PaymentGateway = {
     const cc = codes[country.toLowerCase()] ?? country.toUpperCase();
     const data = await flwFetch<Array<{ name: string; code: string }>>(
       `/banks/${cc}`,
+      { retries: 2 },
     );
     return (data ?? [])
       .map((b) => ({ name: b.name, code: String(b.code) }))
@@ -171,6 +215,7 @@ export const flutterwaveGateway: PaymentGateway = {
       `/accounts/resolve`,
       {
         method: "POST",
+        retries: 1,
         body: JSON.stringify({
           account_number: accountNumber,
           account_bank: bankCode,

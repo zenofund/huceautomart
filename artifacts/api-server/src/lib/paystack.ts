@@ -30,8 +30,12 @@ async function paystackFetch<T>(
 ): Promise<T> {
   const timeoutMs = init?.timeoutMs;
   const controller = new AbortController();
+  let timedOut = false;
   const timer = timeoutMs
-    ? setTimeout(() => controller.abort(new Error("Request timed out")), timeoutMs)
+    ? setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeoutMs)
     : null;
 
   const cleanInit = { ...(init ?? {}) } as PaystackRequestInit;
@@ -49,8 +53,9 @@ async function paystackFetch<T>(
       },
     });
   } catch (err) {
-    if (timer) clearTimeout(timer);
-    if (err instanceof Error && err.name === "AbortError") {
+    // controller.abort() rejects with an AbortError, but we abort explicitly on
+    // timeout, so key off the flag rather than the error name.
+    if (timedOut) {
       throw new Error(`Paystack ${path} failed: Request timed out`);
     }
     throw err;
