@@ -207,9 +207,11 @@ async function seed() {
     emailVerified: true,
   }).returning();
 
+  const adminPasswordHash = await bcrypt.hash("Admin2026!!", 10);
+
   await db.insert(usersTable).values({
-    email: "admin@huceautos.com",
-    passwordHash,
+    email: "admin@huceautomart.com",
+    passwordHash: adminPasswordHash,
     firstName: "Izuokumo",
     lastName: "Ebikake",
     phone: "+234-808-444-0004",
@@ -223,7 +225,7 @@ async function seed() {
   console.log("  seller@huceautos.com    / Password123!");
   console.log("  buyer@huceautos.com     / Password123!");
   console.log("  inspector@huceautos.com / Password123!");
-  console.log("  admin@huceautos.com     / Password123!");
+  console.log("  admin@huceautomart.com  / Admin2026!!");
 
   // ─── Create role profiles ────────────────────────────────────────────────
 

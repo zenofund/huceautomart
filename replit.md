@@ -88,4 +88,4 @@ Routes under `/admin/*` (guarded by `RequireAdmin` — redirects non-admins). To
 
 Backend: `routes/admin.ts` exposes `GET /api/admin/stats/overview`, `/api/admin/recent/users`, `/api/admin/recent/listings`. Guarded by `requireAdmin` middleware in `lib/auth-middleware.ts`.
 
-Seed admin: `admin@huceautos.com` / `Password123!` (id 4, role=admin).
+Seed admin: `admin@huceautomart.com` / `Admin2026!!` (id 4, role=admin).
