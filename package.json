@@ -12,7 +12,7 @@
     "build:hostinger": "node scripts/build-hostinger.mjs",
     "build:api": "node artifacts/api-server/build.mjs",
     "build:workspace": "pnpm run typecheck && pnpm -r --if-present run build",
-    "start": "node --enable-source-maps dist/dist/index.mjs",
+    "start": "node dist/dist/index.mjs",
     "test:deployment": "node --test scripts/hostinger-deployment.test.mjs",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
