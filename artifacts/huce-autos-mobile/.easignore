@@ -33,3 +33,10 @@ README.md
 *.zip
 *.apk
 *.aab
+
+# Workspace content not required by the mobile build
+attached_assets/
+.canvas/
+.screenshots/
+.agents/
+.github/

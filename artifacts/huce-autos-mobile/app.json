@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.huceautomart.mobile",
-      "versionCode": 12,
+      "versionCode": 14,
       "intentFilters": [
         {
           "action": "VIEW",

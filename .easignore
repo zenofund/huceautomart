@@ -14,3 +14,10 @@ ios/
 dist/
 build/
 *.log
+
+# Non-build workspace content (not needed by the mobile build)
+attached_assets/
+.canvas/
+.screenshots/
+.agents/
+.github/
