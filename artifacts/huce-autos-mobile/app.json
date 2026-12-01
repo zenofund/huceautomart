@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "scheme": "huceautos",
     "runtimeVersion": {
       "policy": "appVersion"
@@ -14,11 +13,6 @@
     "updates": {
       "url": "https://u.expo.dev/9500fcc2-b56d-4230-8851-e83a9124e7af",
       "checkAutomatically": "ON_LOAD"
-    },
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#195A32"
     },
     "ios": {
       "supportsTablet": true,
@@ -57,12 +51,20 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#195A32"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
       "expo-secure-store",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#195A32"
+        }
+      ]
     ],
     "extra": {
       "apiBaseUrl": "https://api.huceautomart.com/api",

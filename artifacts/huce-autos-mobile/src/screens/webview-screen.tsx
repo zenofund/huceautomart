@@ -9,9 +9,10 @@ import {
   TouchableOpacity,
   AppState,
 } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView as WebViewRaw } from "react-native-webview";
+import type { WebViewProps } from "react-native-webview";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType, type RefAttributes } from "react";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
@@ -21,6 +22,19 @@ import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { saveTokens, getAccessToken } from "../lib/storage/token-storage";
 import { httpClient } from "../api/http-client";
+
+// Imperative methods we call on the WebView instance.
+type WebViewHandle = {
+  reload: () => void;
+  goBack: () => void;
+  injectJavaScript: (script: string) => void;
+};
+
+// react-native-webview@14.0.1 ships a stale root index.d.ts that declares WebView
+// as a generic class (`WebView<P = undefined>`), collapsing its props to `never`
+// and breaking JSX type-checking. The runtime is a forwardRef component, so
+// re-type the imported value to match its real props and ref handle.
+const WebView = WebViewRaw as unknown as ComponentType<WebViewProps & RefAttributes<WebViewHandle>>;
 
 // Keep the splash screen visible while we load the webview
 SplashScreen.preventAutoHideAsync();
@@ -46,7 +60,7 @@ const bounceOffSignInScript = `
 `;
 
 export function WebViewScreen() {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebViewHandle>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [showOfflineUI, setShowOfflineUI] = useState(false);
@@ -452,7 +466,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#195A32", // Match brand color for SafeArea (top/bottom bars)
   },
   loadingContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#195A32",

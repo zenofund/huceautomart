@@ -2,20 +2,19 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "baseUrl": ".",
     "types": [
       "nativewind/types"
     ],
     "paths": {
       "@/*": [
-        "src/*"
+        "./src/*"
       ]
     }
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "app.d.ts",
+    "types.d.ts",
     "nativewind-env.d.ts"
   ]
 }
