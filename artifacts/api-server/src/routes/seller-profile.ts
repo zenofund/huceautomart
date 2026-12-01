@@ -247,6 +247,10 @@ router.patch(
           );
           _sellerFields.bankAccountName = resolved.accountName;
           _sellerFields.bankAccountNumber = resolved.accountNumber;
+          // Pin the gateway that verified this bank so a future payout is
+          // routed back through the same provider's API.
+          _sellerFields.bankCode = bankCode;
+          _sellerFields.bankProvider = gateway.id;
         } catch (err) {
           res.status(400).json({
             error:

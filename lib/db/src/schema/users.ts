@@ -109,6 +109,11 @@ export const sellerProfilesTable = pgTable("seller_profiles", {
   bankName: text("bank_name"),
   bankAccountNumber: text("bank_account_number"),
   bankAccountName: text("bank_account_name"),
+  // Bank metadata mirrored from the seller's default bank account, including
+  // the gateway that verified it, so a payout can be resolved/replayed against
+  // the same provider's API.
+  bankCode: text("bank_code"),
+  bankProvider: text("bank_provider"),
   rating: real("rating").notNull().default(0),
   totalListings: integer("total_listings").notNull().default(0),
   totalSales: integer("total_sales").notNull().default(0),

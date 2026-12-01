@@ -43,7 +43,7 @@ import { autoAssignInspector } from "../lib/inspectorAssignment";
 import { createNotification, createRoleNotifications } from "../lib/notifications";
 import { sendInspectionAssignedEmail } from "../lib/email";
 import { deleteManagedMediaRef } from "../lib/mediaCleanup";
-import { getActiveGateway, listGateways, isPaymentProviderId, getActiveGatewayId, setActiveGatewayId } from "../lib/payments";
+import { listGateways, isPaymentProviderId, getActiveGatewayId, getGateway, setActiveGatewayId, type PaymentProviderId } from "../lib/payments";
 
 const router = Router();
 
@@ -4469,6 +4469,8 @@ type WithdrawalMetadata = {
   bankAccountId?: number;
   bankName?: string;
   bankCode?: string;
+  // Gateway that verified the bank above, captured at request time.
+  bankProvider?: string;
   accountNumber?: string;
   accountName?: string;
   requestedByUserId?: number;
@@ -4904,9 +4906,18 @@ router.post("/admin/finances/withdrawals/:id/approve", requireAdmin, async (req:
       return;
     }
 
-    // Payouts follow whichever gateway the admin has made active. Each
-    // provider's createPayout handles its own recipient/beneficiary setup.
-    const gateway = await getActiveGateway();
+    // Route the payout through the gateway that verified this withdrawal's
+    // bank account. Bank codes are mostly shared CBN/NIBSS NIP codes, but each
+    // gateway has its own resolve/payout API and some fintech codes differ, so
+    // paying out via a different gateway than the one that verified the account
+    // is unsafe. Legacy rows with no recorded provider fall back to the active
+    // gateway.
+    const payoutProviderId: PaymentProviderId = isPaymentProviderId(
+      reserved.meta.bankProvider,
+    )
+      ? reserved.meta.bankProvider
+      : await getActiveGatewayId();
+    const gateway = getGateway(payoutProviderId);
     const payout = await gateway.createPayout({
       amountNaira: reserved.payoutAmount,
       accountNumber: reserved.meta.accountNumber ?? "",

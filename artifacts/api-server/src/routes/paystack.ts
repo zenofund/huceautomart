@@ -22,6 +22,7 @@ import { autoAssignInspector } from "../lib/inspectorAssignment";
 import {
   GATEWAYS,
   getActiveGateway,
+  getActiveGatewayId,
   getGateway,
   type PaymentProviderId,
   type VerifyTransactionResult,
@@ -42,28 +43,34 @@ let bankCache: {
 } | null = null;
 const BANK_CACHE_MS = 12 * 60 * 60 * 1000; // 12h
 let bankRefreshPromise: Promise<void> | null = null;
-const FALLBACK_BANKS: SlimBank[] = [
-  { name: "Access Bank", code: "044", slug: "access-bank" },
-  { name: "Citibank Nigeria", code: "023", slug: "citibank-nigeria" },
-  { name: "Ecobank Nigeria", code: "050", slug: "ecobank-nigeria" },
-  { name: "Fidelity Bank", code: "070", slug: "fidelity-bank" },
-  { name: "First Bank of Nigeria", code: "011", slug: "first-bank-of-nigeria" },
-  { name: "First City Monument Bank", code: "214", slug: "first-city-monument-bank" },
-  { name: "Globus Bank", code: "00103", slug: "globus-bank" },
-  { name: "Guaranty Trust Bank", code: "058", slug: "guaranty-trust-bank" },
-  { name: "Keystone Bank", code: "082", slug: "keystone-bank" },
-  { name: "Moniepoint MFB", code: "50515", slug: "moniepoint-mfb" },
-  { name: "Opay", code: "999992", slug: "opay" },
-  { name: "Polaris Bank", code: "076", slug: "polaris-bank" },
-  { name: "Providus Bank", code: "101", slug: "providus-bank" },
-  { name: "Stanbic IBTC Bank", code: "221", slug: "stanbic-ibtc-bank" },
-  { name: "Sterling Bank", code: "232", slug: "sterling-bank" },
-  { name: "Titan Trust Bank", code: "102", slug: "titan-trust-bank" },
-  { name: "Union Bank of Nigeria", code: "032", slug: "union-bank-of-nigeria" },
-  { name: "United Bank For Africa", code: "033", slug: "united-bank-for-africa" },
-  { name: "Wema Bank", code: "035", slug: "wema-bank" },
-  { name: "Zenith Bank", code: "057", slug: "zenith-bank" },
-] as const;
+// Fallback bank directories keyed by gateway. Payout/resolve go through each
+// gateway's own API, and some fintech/PSP codes differ per provider, so we only
+// ship a curated Paystack list; any other gateway returns an empty list rather
+// than offering codes that gateway may not accept.
+const FALLBACK_BANKS: Partial<Record<PaymentProviderId, SlimBank[]>> = {
+  paystack: [
+    { name: "Access Bank", code: "044", slug: "access-bank" },
+    { name: "Citibank Nigeria", code: "023", slug: "citibank-nigeria" },
+    { name: "Ecobank Nigeria", code: "050", slug: "ecobank-nigeria" },
+    { name: "Fidelity Bank", code: "070", slug: "fidelity-bank" },
+    { name: "First Bank of Nigeria", code: "011", slug: "first-bank-of-nigeria" },
+    { name: "First City Monument Bank", code: "214", slug: "first-city-monument-bank" },
+    { name: "Globus Bank", code: "00103", slug: "globus-bank" },
+    { name: "Guaranty Trust Bank", code: "058", slug: "guaranty-trust-bank" },
+    { name: "Keystone Bank", code: "082", slug: "keystone-bank" },
+    { name: "Moniepoint MFB", code: "50515", slug: "moniepoint-mfb" },
+    { name: "Opay", code: "999992", slug: "opay" },
+    { name: "Polaris Bank", code: "076", slug: "polaris-bank" },
+    { name: "Providus Bank", code: "101", slug: "providus-bank" },
+    { name: "Stanbic IBTC Bank", code: "221", slug: "stanbic-ibtc-bank" },
+    { name: "Sterling Bank", code: "232", slug: "sterling-bank" },
+    { name: "Titan Trust Bank", code: "102", slug: "titan-trust-bank" },
+    { name: "Union Bank of Nigeria", code: "032", slug: "union-bank-of-nigeria" },
+    { name: "United Bank For Africa", code: "033", slug: "united-bank-for-africa" },
+    { name: "Wema Bank", code: "035", slug: "wema-bank" },
+    { name: "Zenith Bank", code: "057", slug: "zenith-bank" },
+  ],
+};
 
 function legacyBankCode(bankName: string): string {
   const digest = createHash("sha1")
@@ -86,6 +93,8 @@ async function syncSellerProfileBankFromDefault(tx: any, userId: number) {
       bankName: bankAccountsTable.bankName,
       accountNumber: bankAccountsTable.accountNumber,
       accountName: bankAccountsTable.accountName,
+      bankCode: bankAccountsTable.bankCode,
+      provider: bankAccountsTable.provider,
     })
     .from(bankAccountsTable)
     .where(
@@ -102,11 +111,15 @@ async function syncSellerProfileBankFromDefault(tx: any, userId: number) {
         bankName: defaultAccount.bankName,
         bankAccountNumber: defaultAccount.accountNumber,
         bankAccountName: defaultAccount.accountName,
+        bankCode: defaultAccount.bankCode,
+        bankProvider: defaultAccount.provider,
       }
     : {
         bankName: null,
         bankAccountNumber: null,
         bankAccountName: null,
+        bankCode: null,
+        bankProvider: null,
       };
 
   const [profile] = await tx
@@ -151,12 +164,13 @@ async function refreshBankCache(
 // ─── GET /api/payments/banks ────────────────────────────────────────────────
 // Provider-neutral: returns the bank list for whichever gateway is active.
 router.get("/payments/banks", requireAuth, async (req: AuthRequest, res) => {
+  const gatewayId = await getActiveGatewayId();
   try {
-    const gateway = await getActiveGateway();
+    const gateway = getGateway(gatewayId);
 
     const fresh =
       bankCache &&
-      bankCache.gatewayId === gateway.id &&
+      bankCache.gatewayId === gatewayId &&
       Date.now() - bankCache.fetchedAt < BANK_CACHE_MS;
     if (fresh) {
       res.json({ data: bankCache!.data, source: "cache" });
@@ -165,8 +179,8 @@ router.get("/payments/banks", requireAuth, async (req: AuthRequest, res) => {
 
     // Serve stale cache immediately and refresh in background. This keeps the
     // bank dropdown snappy even when the upstream gateway is slow.
-    if (bankCache?.data?.length && bankCache.gatewayId === gateway.id) {
-      void refreshBankCache(req, gateway.id);
+    if (bankCache?.data?.length && bankCache.gatewayId === gatewayId) {
+      void refreshBankCache(req, gatewayId);
       res.json({
         data: bankCache.data,
         source: "stale_cache",
@@ -176,13 +190,14 @@ router.get("/payments/banks", requireAuth, async (req: AuthRequest, res) => {
     }
 
     const banks = await gateway.listBanks();
-    bankCache = { gatewayId: gateway.id, fetchedAt: Date.now(), data: banks };
-    res.json({ data: banks, source: gateway.id });
+    bankCache = { gatewayId, fetchedAt: Date.now(), data: banks };
+    res.json({ data: banks, source: gatewayId });
   } catch (err) {
     req.log.error({ err }, "listBanks failed");
     // Graceful fallback: keep bank verification usable when the upstream bank
-    // directory is temporarily unavailable.
-    if (bankCache?.data?.length) {
+    // directory is temporarily unavailable. The fallback list is provider-
+    // scoped, so we never offer codes the active gateway would reject.
+    if (bankCache?.data?.length && bankCache.gatewayId === gatewayId) {
       res.json({
         data: bankCache.data,
         source: "stale_cache",
@@ -191,7 +206,7 @@ router.get("/payments/banks", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
     res.json({
-      data: FALLBACK_BANKS,
+      data: FALLBACK_BANKS[gatewayId] ?? [],
       source: "fallback",
       warning: "Bank directory temporarily unavailable; using fallback list.",
     });
@@ -303,6 +318,7 @@ router.get("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
               bankName,
               accountNumber,
               accountName,
+              provider: await getActiveGatewayId(),
               isDefault: true,
             });
           }
@@ -343,7 +359,8 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const resolved = await (await getActiveGateway()).resolveAccount(acct, code);
+    const gateway = await getActiveGateway();
+    const resolved = await gateway.resolveAccount(acct, code);
 
     const result = await db.transaction(async (tx) => {
       if (makeDefault) {
@@ -373,6 +390,7 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
           .set({
             bankName: name,
             accountName: resolved.accountName,
+            provider: gateway.id,
             isDefault: makeDefault ? true : existing.isDefault,
             updatedAt: new Date(),
           })
@@ -390,6 +408,7 @@ router.post("/me/bank-accounts", requireAuth, async (req: AuthRequest, res) => {
           bankName: name,
           accountNumber: resolved.accountNumber,
           accountName: resolved.accountName,
+          provider: gateway.id,
           isDefault: Boolean(makeDefault),
         })
         .returning();

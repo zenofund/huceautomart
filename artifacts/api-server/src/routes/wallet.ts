@@ -709,6 +709,9 @@ router.post("/wallet/withdraw", requireAuth, async (req: AuthRequest, res) => {
             bankAccountId: destination.id,
             bankName: destination.bankName,
             bankCode: destination.bankCode,
+            // Pin the gateway that verified this bank so the payout is routed
+            // back through the same provider even if the active gateway changes.
+            bankProvider: destination.provider,
             accountNumber: destination.accountNumber,
             accountName: destination.accountName,
             requestedByUserId: userId,

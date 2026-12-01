@@ -52,6 +52,13 @@ export const bankAccountsTable = pgTable(
     bankName: text("bank_name").notNull(),
     accountNumber: text("account_number").notNull(),
     accountName: text("account_name").notNull(),
+    // Which gateway verified/last-resolved this bank. Bank codes are mostly
+    // shared CBN/NIBSS NIP codes, but payout must go back through the gateway
+    // whose API verified the account (endpoints and payloads differ, and some
+    // fintech/PSP codes are provider-specific), so store it rather than assuming
+    // the active gateway. Defaults to paystack so pre-existing rows stay
+    // attributed.
+    provider: text("provider").notNull().default("paystack"),
     isDefault: boolean("is_default").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
