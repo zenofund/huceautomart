@@ -21,11 +21,11 @@ import { AdminLocalTabs } from "@/components/admin-local-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -453,17 +453,17 @@ function EditProfileDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
           <button
             onClick={() => onOpenChange(false)}
             className="inline-flex items-center gap-1 text-sm text-gray-600 mb-1 self-start hover:text-gray-900"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
-          <DialogTitle className="text-xl font-black">Edit Profile</DialogTitle>
-        </DialogHeader>
+          <ResponsiveDialogTitle className="text-xl font-black">Edit Profile</ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
         <div className="space-y-4 pt-2">
           <div>
             <Label htmlFor="full-name" className="text-sm font-semibold">Full Name</Label>
@@ -595,8 +595,8 @@ function EditProfileDialog({
             {mutation.isPending ? "Saving..." : "Proceed"}
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 
@@ -659,20 +659,20 @@ function DeactivateDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
           <button
             onClick={() => onOpenChange(false)}
             className="inline-flex items-center gap-1 text-sm text-gray-600 mb-1 self-start hover:text-gray-900"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
-          <DialogTitle className="text-xl font-black">Confirm Deactivation of {roleLabel}s</DialogTitle>
+          <ResponsiveDialogTitle className="text-xl font-black">Confirm Deactivation of {roleLabel}s</ResponsiveDialogTitle>
           <p className="text-sm text-gray-500">
             Are you sure you want to deactivate this {roleLabel.toLowerCase()}?
           </p>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="pt-2">
           <Label className="text-sm font-semibold">Duration</Label>
           <Select value={duration} onValueChange={setDuration}>
@@ -706,8 +706,8 @@ function DeactivateDialog({
             {mutation.isPending ? "Confirming..." : "Confirm"}
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 
@@ -755,20 +755,20 @@ function SendMessageDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-md">
+        <ResponsiveDialogHeader>
           <button
             onClick={() => onOpenChange(false)}
             className="inline-flex items-center gap-1 text-sm text-gray-600 mb-1 self-start hover:text-gray-900"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
-          <DialogTitle className="text-xl font-black">Send Message</DialogTitle>
+          <ResponsiveDialogTitle className="text-xl font-black">Send Message</ResponsiveDialogTitle>
           {recipientName && (
             <p className="text-sm text-gray-500">To: {recipientName}</p>
           )}
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="space-y-4 pt-2">
           <div>
             <Label htmlFor="msg-subject" className="text-sm font-semibold">Subject (optional)</Label>
@@ -812,8 +812,8 @@ function SendMessageDialog({
             {mutation.isPending ? "Sending..." : "Send Message"}
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 
@@ -1367,17 +1367,17 @@ function FeedbackDialog({
   group: { dayKey: string; createdAt: string; reviews: Record<string, unknown>[] } | null;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-2xl">
+        <ResponsiveDialogHeader>
           <button
             onClick={() => onOpenChange(false)}
             className="inline-flex items-center gap-1 text-sm text-gray-600 mb-1 self-start hover:text-gray-900"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
-          <DialogTitle className="text-xl font-black">Seller Feedback</DialogTitle>
-        </DialogHeader>
+          <ResponsiveDialogTitle className="text-xl font-black">Seller Feedback</ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
         {group && (
           <div className="space-y-4 pt-2">
             <div>
@@ -1422,8 +1422,8 @@ function FeedbackDialog({
             </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 

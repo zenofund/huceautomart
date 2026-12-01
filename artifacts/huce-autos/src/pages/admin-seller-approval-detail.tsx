@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Eye } from "lucide-react";
 import { AdminLayout } from "@/components/admin-layout";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog";
 import { useToast } from "@/hooks/use-toast";
 
 const API_BASE = "/api";
@@ -287,18 +287,18 @@ export default function AdminSellerApprovalDetailPage() {
           )}
         </div>
 
-        <Dialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl(null)}>
-          <DialogContent className="sm:max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>Document Preview</DialogTitle>
-            </DialogHeader>
+        <ResponsiveDialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl(null)}>
+          <ResponsiveDialogContent className="sm:max-w-3xl">
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>Document Preview</ResponsiveDialogTitle>
+            </ResponsiveDialogHeader>
             {previewUrl && (
               <div className="max-h-[75vh] overflow-auto rounded border border-gray-200">
                 <img src={previewUrl} alt="Seller document preview" className="w-full h-auto" />
               </div>
             )}
-          </DialogContent>
-        </Dialog>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       </div>
     </AdminLayout>
   );

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+} from "@/components/ui/responsive-dialog";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -187,8 +187,8 @@ export function InspectionDialog({
   const canAffordWallet = walletLoaded && walletBalance! >= bookedFee;
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-2xl">
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent className="sm:max-w-md p-0 overflow-hidden rounded-2xl">
         {/* ── Step 1: Booking form ──────────────────────────────────────── */}
         {step === "book" && (
           <>
@@ -203,12 +203,12 @@ export function InspectionDialog({
             </div>
 
             <div className="px-5 pb-5">
-              <DialogTitle className="text-base font-bold text-gray-900">
+              <ResponsiveDialogTitle className="text-base font-bold text-gray-900">
                 Car Inspection
-              </DialogTitle>
-              <DialogDescription className="text-xs text-gray-500 mt-1">
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription className="text-xs text-gray-500 mt-1">
                 Inspect your car without hassle — let a professional inspect your dream car.
-              </DialogDescription>
+              </ResponsiveDialogDescription>
 
               {/* Inspection type options */}
               <div className="mt-5 space-y-3">
@@ -353,12 +353,12 @@ export function InspectionDialog({
               <ChevronLeft className="h-4 w-4" /> Back
             </button>
 
-            <DialogTitle className="text-lg font-bold text-gray-900 mb-1">
+            <ResponsiveDialogTitle className="text-lg font-bold text-gray-900 mb-1">
               Pay Inspection Fee
-            </DialogTitle>
-            <DialogDescription className="text-xs text-gray-500 mb-5">
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className="text-xs text-gray-500 mb-5">
               Your inspection has been booked. Complete payment to confirm and have an inspector assigned.
-            </DialogDescription>
+            </ResponsiveDialogDescription>
 
             {/* Amount */}
             <div className="mb-4">
@@ -423,7 +423,7 @@ export function InspectionDialog({
             </button>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

@@ -18,7 +18,6 @@ import {
   DashboardLayout,
   type DashboardUser,
 } from "@/components/dashboard-layout";
-import { AppDialog } from "@/components/app-dialog";
 import { DeleteListingDialog } from "@/components/dialogs/delete-listing-dialog";
 import {
   AddListingDialog,

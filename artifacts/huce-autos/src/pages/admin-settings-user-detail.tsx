@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/admin-layout";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteListingDialog } from "@/components/dialogs/delete-listing-dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -426,8 +426,8 @@ export default function AdminSettingsUserDetailPage() {
         </div>
       </div>
 
-      <Dialog open={openReset} onOpenChange={setOpenReset}>
-        <DialogContent className="sm:max-w-lg rounded-2xl p-6">
+      <ResponsiveDialog open={openReset} onOpenChange={setOpenReset}>
+        <ResponsiveDialogContent className="sm:max-w-lg rounded-2xl p-6">
           <div>
             <button
               onClick={() => setOpenReset(false)}
@@ -473,11 +473,11 @@ export default function AdminSettingsUserDetailPage() {
               </button>
             </form>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
-      <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-        <DialogContent className="sm:max-w-lg rounded-2xl p-6">
+      <ResponsiveDialog open={openEdit} onOpenChange={setOpenEdit}>
+        <ResponsiveDialogContent className="sm:max-w-lg rounded-2xl p-6">
           <div>
             <button
               onClick={() => setOpenEdit(false)}
@@ -567,8 +567,8 @@ export default function AdminSettingsUserDetailPage() {
               </button>
             </form>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <DeleteListingDialog
         open={openDeleteConfirm}

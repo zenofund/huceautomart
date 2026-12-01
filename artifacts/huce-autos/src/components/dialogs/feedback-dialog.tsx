@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+} from "@/components/ui/responsive-dialog";
 import { cn } from "@/lib/utils";
 
 export interface FeedbackDialogProps {
@@ -27,8 +27,8 @@ export function FeedbackDialog({ open, onClose, onSubmit }: FeedbackDialogProps)
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="p-0 gap-0 max-w-lg w-full rounded-2xl overflow-hidden" hideCloseButton>
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent className="p-0 gap-0 max-w-lg w-full rounded-2xl overflow-hidden" hideCloseButton>
         <div className="p-6 sm:p-8">
           <button
             onClick={onClose}
@@ -37,13 +37,13 @@ export function FeedbackDialog({ open, onClose, onSubmit }: FeedbackDialogProps)
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
 
-          <DialogTitle className="text-lg font-bold text-gray-900 mb-1">
+          <ResponsiveDialogTitle className="text-lg font-bold text-gray-900 mb-1">
             We Value Your Feedback!
-          </DialogTitle>
-          <DialogDescription className="text-sm text-gray-500 leading-relaxed mb-5">
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription className="text-sm text-gray-500 leading-relaxed mb-5">
             Share your feedback on your recent car purchase to help us improve
             and ensure an even smoother experience for others.
-          </DialogDescription>
+          </ResponsiveDialogDescription>
 
           {/* Rating row */}
           <div className="grid grid-cols-5 gap-2 sm:gap-3 mb-5">
@@ -92,7 +92,7 @@ export function FeedbackDialog({ open, onClose, onSubmit }: FeedbackDialogProps)
             Proceed
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

@@ -1,10 +1,10 @@
 import { ChevronLeft } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+} from "@/components/ui/responsive-dialog";
 
 export interface ConfirmPurchaseDialogProps {
   open: boolean;
@@ -26,8 +26,8 @@ export function ConfirmPurchaseDialog({
   busy = false,
 }: ConfirmPurchaseDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="p-0 gap-0 max-w-md w-full rounded-2xl overflow-hidden" hideCloseButton>
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent className="p-0 gap-0 max-w-md w-full rounded-2xl overflow-hidden" hideCloseButton>
         <div className="p-6 sm:p-8">
           <button
             onClick={onClose}
@@ -36,14 +36,14 @@ export function ConfirmPurchaseDialog({
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
 
-          <DialogTitle className="text-lg font-bold text-gray-900 mb-2">
+          <ResponsiveDialogTitle className="text-lg font-bold text-gray-900 mb-2">
             Confirm Purchase of {carMake}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-gray-500 leading-relaxed mb-6">
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription className="text-sm text-gray-500 leading-relaxed mb-6">
             You're about to confirm the purchase of this car. Once confirmed,
             the payment will be released to the seller, and the car will be
             marked as sold.
-          </DialogDescription>
+          </ResponsiveDialogDescription>
 
           <button
             onClick={() => { onConfirm(); }}
@@ -69,7 +69,7 @@ export function ConfirmPurchaseDialog({
             </button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

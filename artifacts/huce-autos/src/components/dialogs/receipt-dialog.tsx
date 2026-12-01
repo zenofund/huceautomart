@@ -1,9 +1,9 @@
 import { ChevronLeft, Download } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog";
 
 export interface ReceiptDialogProps {
   open: boolean;
@@ -54,8 +54,8 @@ export function ReceiptDialog({ open, onClose, receipt }: ReceiptDialogProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="p-0 gap-0 max-w-xl w-full rounded-2xl overflow-hidden max-h-[90vh] flex flex-col" hideCloseButton>
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent className="p-0 gap-0 max-w-xl w-full rounded-2xl overflow-hidden max-h-[90vh] flex flex-col" hideCloseButton>
         {/* Header */}
         <div className="p-6 pb-4 shrink-0">
           <button
@@ -64,9 +64,9 @@ export function ReceiptDialog({ open, onClose, receipt }: ReceiptDialogProps) {
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
-          <DialogTitle className="text-lg font-bold text-gray-900">
+          <ResponsiveDialogTitle className="text-lg font-bold text-gray-900">
             Car Purchase Receipt
-          </DialogTitle>
+          </ResponsiveDialogTitle>
           <div className="text-xs text-gray-400 mt-0.5">
             Invoice No:- {receipt.invoiceNo}
           </div>
@@ -150,7 +150,7 @@ export function ReceiptDialog({ open, onClose, receipt }: ReceiptDialogProps) {
             </a>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

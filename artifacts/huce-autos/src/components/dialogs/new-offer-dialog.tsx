@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+} from "@/components/ui/responsive-dialog";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -96,8 +96,8 @@ export function NewOfferDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="p-0 gap-0 max-w-md w-full rounded-2xl overflow-hidden" hideCloseButton>
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent className="p-0 gap-0 max-w-md w-full rounded-2xl overflow-hidden" hideCloseButton>
         <div className="p-6 sm:p-8">
           {/* Back */}
           <button
@@ -107,12 +107,12 @@ export function NewOfferDialog({
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
 
-          <DialogTitle className="text-lg font-bold text-gray-900 mb-1">
+          <ResponsiveDialogTitle className="text-lg font-bold text-gray-900 mb-1">
             Make New Offer
-          </DialogTitle>
-          <DialogDescription className="text-sm text-gray-500 mb-5 leading-relaxed">
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription className="text-sm text-gray-500 mb-5 leading-relaxed">
             Negotiate the price of your dream car directly with the seller – simple, secure, and hassle-free.
-          </DialogDescription>
+          </ResponsiveDialogDescription>
 
           {/* Price chips */}
           <div className="flex flex-wrap gap-2 mb-5">
@@ -160,7 +160,7 @@ export function NewOfferDialog({
             Submit Offer
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+} from "@/components/ui/responsive-dialog";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -98,8 +98,8 @@ export function PaymentDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="p-0 gap-0 max-w-md w-full rounded-2xl overflow-hidden" hideCloseButton>
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent className="p-0 gap-0 max-w-md w-full rounded-2xl overflow-hidden" hideCloseButton>
         <div className="p-6 sm:p-8">
           {/* Back */}
           <button
@@ -109,12 +109,12 @@ export function PaymentDialog({
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
 
-          <DialogTitle className="text-lg font-bold text-gray-900 mb-1">
+          <ResponsiveDialogTitle className="text-lg font-bold text-gray-900 mb-1">
             Make Payment
-          </DialogTitle>
-          <DialogDescription className="text-xs text-gray-500 mb-5">
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription className="text-xs text-gray-500 mb-5">
             Note: This payment is going to be kept in an escrow until car is received
-          </DialogDescription>
+          </ResponsiveDialogDescription>
 
           {/* Amount */}
           <div className="mb-4">
@@ -173,7 +173,7 @@ export function PaymentDialog({
               : "Proceed"}
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

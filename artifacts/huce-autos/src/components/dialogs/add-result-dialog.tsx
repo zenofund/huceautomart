@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Loader2, Upload, X } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+} from "@/components/ui/responsive-dialog";
 import { uploadFile } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
@@ -150,15 +150,15 @@ export function AddResultDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent
         className="max-w-3xl max-h-[90vh] overflow-y-auto p-0 gap-0"
         data-testid="dialog-add-result"
       >
-        <DialogTitle className="sr-only">Add Inspection Result</DialogTitle>
-        <DialogDescription className="sr-only">
+        <ResponsiveDialogTitle className="sr-only">Add Inspection Result</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription className="sr-only">
           Record the condition of each vehicle section and upload photos.
-        </DialogDescription>
+        </ResponsiveDialogDescription>
 
         <div className="p-6 sm:p-8">
           <button
@@ -302,7 +302,7 @@ export function AddResultDialog({
             )}
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

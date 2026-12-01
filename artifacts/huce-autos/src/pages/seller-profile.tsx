@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog";
 import { Layout } from "@/components/layout";
 import { CarCard } from "@/components/car-card";
 import { useAuth } from "@/context/auth-context";
@@ -241,11 +241,11 @@ function SellerProfileCard({ sellerId }: { sellerId: number }) {
         </Button>
       </div>
 
-      <Dialog open={reviewsOpen} onOpenChange={setReviewsOpen}>
-        <DialogContent className="sm:max-w-[640px]">
-          <DialogHeader>
-            <DialogTitle>Seller Reviews ({reviewsTotal})</DialogTitle>
-          </DialogHeader>
+      <ResponsiveDialog open={reviewsOpen} onOpenChange={setReviewsOpen}>
+        <ResponsiveDialogContent className="sm:max-w-[640px]">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Seller Reviews ({reviewsTotal})</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
           {loadingReviews ? (
             <div className="space-y-3 py-2">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -286,8 +286,8 @@ function SellerProfileCard({ sellerId }: { sellerId: number }) {
               ))}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </motion.div>
   );
 }

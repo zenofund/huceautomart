@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin-layout";
 import { AdminLocalTabs } from "@/components/admin-local-tabs";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog";
 import { useToast } from "@/hooks/use-toast";
 
 const API_BASE = "/api";
@@ -190,11 +195,12 @@ function PlanDialog({
     save.mutate(formToPayload(form));
   }
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+    <ResponsiveDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent
+        className="max-w-lg p-0 gap-0 overflow-hidden"
+        hideCloseButton
+      >
         {/* Header */}
         <div className="flex items-center gap-3 px-6 pt-6 pb-2">
           <button
@@ -208,9 +214,9 @@ function PlanDialog({
         </div>
 
         <form onSubmit={submit} className="px-6 pb-6 space-y-5">
-          <h2 className="text-xl font-bold text-gray-900">
+          <ResponsiveDialogTitle className="text-xl font-bold text-gray-900">
             {isEdit ? "Edit Subscription Plan" : "Add Subscription Plan"}
-          </h2>
+          </ResponsiveDialogTitle>
 
           {/* Plan Name */}
           <div>
@@ -360,8 +366,8 @@ function PlanDialog({
             {isEdit ? "Save Changes" : "Proceed"}
           </button>
         </form>
-      </div>
-    </div>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 

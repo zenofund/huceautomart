@@ -22,7 +22,7 @@ import {
   ChevronLeft,
   Star,
 } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { uploadFile } from "@/lib/upload";
@@ -505,7 +505,7 @@ function AdminBannerAdsTab({
         </table>
       </div>
 
-      <Dialog
+      <ResponsiveDialog
         open={isModalOpen}
         onOpenChange={(open) => {
           setIsModalOpen(open);
@@ -520,7 +520,7 @@ function AdminBannerAdsTab({
           }
         }}
       >
-        <DialogContent className="sm:max-w-[700px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-2xl">
+        <ResponsiveDialogContent className="sm:max-w-[700px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-2xl">
           <div className="p-6 sm:p-8">
             <h2 className="text-2xl font-black text-gray-900 mb-6">{editing ? "Edit Banner" : "Add Banner"}</h2>
             <form
@@ -625,8 +625,8 @@ function AdminBannerAdsTab({
               </button>
             </form>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <DeleteListingDialog
         open={deletingBanner !== null}
@@ -792,7 +792,7 @@ function AdminAppReviewsTab({ search, setSearch }: { search: string; setSearch: 
         </table>
       </div>
 
-      <Dialog
+      <ResponsiveDialog
         open={isReviewDialogOpen}
         onOpenChange={(open) => {
           setIsReviewDialogOpen(open);
@@ -802,7 +802,7 @@ function AdminAppReviewsTab({ search, setSearch }: { search: string; setSearch: 
           }
         }}
       >
-        <DialogContent className="sm:max-w-[760px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-2xl">
+        <ResponsiveDialogContent className="sm:max-w-[760px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-2xl">
           <div className="p-6 sm:p-8">
             <h2 className="text-2xl font-black text-gray-900 mb-5">Review Detail</h2>
             {!selectedReview ? null : (
@@ -878,8 +878,8 @@ function AdminAppReviewsTab({ search, setSearch }: { search: string; setSearch: 
               </div>
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }
@@ -1081,8 +1081,8 @@ function AdminPushMessageTab({
         </button>
       </div>
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[760px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-3xl">
+      <ResponsiveDialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <ResponsiveDialogContent className="sm:max-w-[760px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-3xl">
           <div className="p-7 sm:p-9">
             <button
               onClick={() => setIsModalOpen(false)}
@@ -1156,8 +1156,8 @@ function AdminPushMessageTab({
               </button>
             </form>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <TextPromptDialog
         open={isLinkPromptOpen}
@@ -1555,7 +1555,7 @@ function AdminNewsTab({
       />
 
       {/* Add News Modal */}
-      <Dialog
+      <ResponsiveDialog
         open={isAddModalOpen}
         onOpenChange={(open) => {
           setIsAddModalOpen(open);
@@ -1565,7 +1565,7 @@ function AdminNewsTab({
           }
         }}
       >
-        <DialogContent className="sm:max-w-[700px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-2xl" hideCloseButton>
+        <ResponsiveDialogContent className="sm:max-w-[700px] w-[95vw] sm:w-full p-0 overflow-hidden border-0 shadow-2xl rounded-2xl" hideCloseButton>
           <div className="p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
             <button 
               onClick={() => {
@@ -1722,8 +1722,8 @@ function AdminNewsTab({
               </button>
             </form>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }

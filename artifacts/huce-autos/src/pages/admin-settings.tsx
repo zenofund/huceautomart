@@ -6,7 +6,7 @@ import { AdminLayout } from "@/components/admin-layout";
 import { AdminLocalTabs } from "@/components/admin-local-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { useAuth } from "@/context/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { uploadFile } from "@/lib/upload";
@@ -999,8 +999,8 @@ function UsersPanel() {
         )}
       </div>
 
-      <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-        <DialogContent className="sm:max-w-lg rounded-2xl p-6">
+      <ResponsiveDialog open={openAdd} onOpenChange={setOpenAdd}>
+        <ResponsiveDialogContent className="sm:max-w-lg rounded-2xl p-6">
           <div>
             <button
               onClick={() => setOpenAdd(false)}
@@ -1090,8 +1090,8 @@ function UsersPanel() {
               </button>
             </form>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </>
   );
 }
@@ -1625,8 +1625,8 @@ function OnboardingPanel() {
         )}
       </div>
 
-      <Dialog open={openAdd} onOpenChange={(open) => !open && resetForm()}>
-        <DialogContent className="sm:max-w-md rounded-2xl p-6">
+      <ResponsiveDialog open={openAdd} onOpenChange={(open) => !open && resetForm()}>
+        <ResponsiveDialogContent className="sm:max-w-md rounded-2xl p-6">
           <h2 className="text-xl font-black text-gray-900 mb-4">
             {editingSlide ? "Edit Slide" : "Add Slide"}
           </h2>
@@ -1711,8 +1711,8 @@ function OnboardingPanel() {
               {saveMutation.isPending ? "Saving..." : "Save Slide"}
             </button>
           </form>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }

@@ -25,6 +25,11 @@ import { AdminLayout } from "@/components/admin-layout";
 import { AdminLocalTabs } from "@/components/admin-local-tabs";
 import { AppDialog } from "@/components/app-dialog";
 import { TextPromptDialog } from "@/components/dialogs/text-prompt-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { formatNaira } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -416,38 +421,45 @@ function GenerateModal({
   const [type, setType] = useState<"csv" | "pdf">("pdf");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30">
-      <div className="w-full max-w-sm rounded-2xl bg-white shadow-xl p-6">
-        <button
-          onClick={onClose}
-          className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 mb-4"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </button>
-        <h2 className="text-xl font-black text-gray-900 mb-5">Generate All</h2>
-
-        <label className="block text-sm font-medium text-gray-500 mb-2">type</label>
-        <div className="relative mb-5">
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as "csv" | "pdf")}
-            className="w-full appearance-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/30"
+    <ResponsiveDialog open onOpenChange={(v) => !v && onClose()}>
+      <ResponsiveDialogContent
+        className="max-w-sm p-0 gap-0 overflow-hidden"
+        hideCloseButton
+      >
+        <div className="p-6">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 mb-4"
           >
-            <option value="pdf">PDF</option>
-            <option value="csv">CSV</option>
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-        </div>
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </button>
+          <ResponsiveDialogTitle className="text-xl font-black text-gray-900 mb-5">
+            Generate All
+          </ResponsiveDialogTitle>
 
-        <button
-          onClick={() => onDownload(type)}
-          className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-        >
-          Download
-        </button>
-      </div>
-    </div>
+          <label className="block text-sm font-medium text-gray-500 mb-2">type</label>
+          <div className="relative mb-5">
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value as "csv" | "pdf")}
+              className="w-full appearance-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              <option value="pdf">PDF</option>
+              <option value="csv">CSV</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          </div>
+
+          <button
+            onClick={() => onDownload(type)}
+            className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            Download
+          </button>
+        </div>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 

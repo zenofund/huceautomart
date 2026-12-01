@@ -24,11 +24,11 @@ import { useAuth } from "@/context/auth-context";
 import { PaymentDialog } from "@/components/dialogs/payment-dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog";
 
 const buyerNav: DashboardNavItem[] = [
   { href: "/dashboard", label: "Home", icon: Home },
@@ -550,12 +550,12 @@ export default function BuyerInspectionDetail() {
           }
         />
       )}
-      <Dialog open={rateOpen} onOpenChange={setRateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogTitle>Rate Inspector</DialogTitle>
-          <DialogDescription>
+      <ResponsiveDialog open={rateOpen} onOpenChange={setRateOpen}>
+        <ResponsiveDialogContent className="max-w-lg">
+          <ResponsiveDialogTitle>Rate Inspector</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             Share your feedback about this completed inspection.
-          </DialogDescription>
+          </ResponsiveDialogDescription>
           <div className="space-y-4 pt-2">
             <div>
               <p className="mb-2 text-xs font-semibold text-gray-700">Rating</p>
@@ -605,8 +605,8 @@ export default function BuyerInspectionDetail() {
               </button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </DashboardLayout>
   );
 }

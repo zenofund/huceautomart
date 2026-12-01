@@ -18,12 +18,12 @@ import {
   type ListingForEdit,
 } from "@/components/dialogs/add-listing-dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -264,11 +264,11 @@ export default function AdminListingDetailPage() {
       </div>
 
       {/* Delete confirmation dialog */}
-      <Dialog open={deleteOpen} onOpenChange={(o) => !deleteSubmitting && setDeleteOpen(o)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Listing</DialogTitle>
-          </DialogHeader>
+      <ResponsiveDialog open={deleteOpen} onOpenChange={(o) => !deleteSubmitting && setDeleteOpen(o)}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Delete Listing</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
           <p className="text-sm text-gray-600">
             Are you sure you want to delete{" "}
             <span className="font-semibold">
@@ -276,7 +276,7 @@ export default function AdminListingDetailPage() {
             </span>
             ? This action will hide the listing from the platform.
           </p>
-          <DialogFooter className="gap-2">
+          <ResponsiveDialogFooter className="gap-2">
             <button
               type="button"
               disabled={deleteSubmitting}
@@ -293,9 +293,9 @@ export default function AdminListingDetailPage() {
             >
               {deleteSubmitting ? "Deleting…" : "Delete"}
             </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* Edit listing form — same multi-step dialog used by sellers */}
       <AddListingDialog
