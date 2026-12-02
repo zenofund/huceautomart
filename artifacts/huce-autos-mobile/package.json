@@ -49,6 +49,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@babel/plugin-transform-react-jsx": "^7.28.6",
     "@expo/ngrok": "^4.1.0",
     "@types/node": "catalog:",
     "@types/react": "~19.3.0",
