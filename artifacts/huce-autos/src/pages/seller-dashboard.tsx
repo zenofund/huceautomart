@@ -182,7 +182,7 @@ function DashboardHome({ data }: { data: DashboardData }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         <StatTile
           value={listings.total}
           label="Total Listings"
@@ -238,7 +238,7 @@ function StatTile({
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-5 transition-colors hover:border-primary/30">
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[40px] leading-none font-extrabold tracking-tight text-gray-900">
+        <div className="text-2xl sm:text-[40px] leading-none font-extrabold tracking-tight text-gray-900">
           {value}
         </div>
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -337,7 +337,7 @@ function RevenueStatistics({ revenue }: { revenue: DashboardData["revenue"] }) {
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-32 rounded-2xl" />
         ))}
